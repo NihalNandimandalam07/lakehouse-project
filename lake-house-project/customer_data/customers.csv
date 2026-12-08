@@ -1,0 +1,12 @@
+customer_id,last_name,first_name,date_of_birth,email,creation_date,phone,address_state,customer_status,annual_income
+001,Smith,John,1985-03-15,john.smith@example.com,2023-01-15,555-0101,CA,active,75000
+002,Johnson,Sarah,1990-07-22,sarah.johnson@example.com,2023-01-18,555-0102,NY,active,82000
+003,Williams,Michael,1978-11-08,michael.williams@example.com,2023-01-22,555-0103,TX,inactive,65000
+004,Brown,Emily,1992-01-30,emily.brown@example.com,2023-02-03,555-0104,FL,active,91000
+005,Davis,Robert,1983-09-12,robert.davis@example.com,2023-02-10,555-0105,WA,active,78000
+006,Miller,Jessica,1987-05-18,jessica.miller@example.com,2023-02-14,555-0106,CA,pending,
+007,Wilson,David,1991-12-03,david.wilson@example.com,2023-02-28,555-0107,NY,active,88000
+008,Moore,Ashley,1989-08-25,ashley.moore@example.com,2023-03-05,INVALID,TX,active,72000
+009,Taylor,Christopher,1986-04-14,christopher.taylor@example.com,2023-03-12,555-0109,FL,active,95000
+010,Anderson,Amanda,1993-10-07,amanda.anderson@example.com,2023-03-18,555-0110,WA,active,67000
+005,Davis,Robert,1983-09-12,robert.davis@example.com,2023-02-10,555-0105,WA,active,78000
