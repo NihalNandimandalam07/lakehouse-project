@@ -19,6 +19,12 @@ from lake_house_project.redshift import LakehouseRedshift
 from lake_house_project.glue_curated_to_redshift import LakehouseCuratedToRedshift
 from lake_house_project.athena import LakehouseAthena
 from lake_house_project.step_functions import LakehouseStepFunctions
+from lake_house_project.realtime_run import LakehouseRealtimeRun
+
+#scheduled end-to-end runs: 8 AM and 8 PM US Eastern, last run Thu 10 Dec 2026 8 PM
+REALTIME_SCHEDULE = "cron(0 8,20 * * ? *)"
+#EventBridge Scheduler needs the milliseconds in the end date
+REALTIME_SCHEDULE_END = "2026-12-11T02:00:00.000Z"
 
 
 class LakeHouseProjectStack(Stack):
@@ -154,15 +160,48 @@ class LakeHouseProjectStack(Stack):
             kms_key=self.storage.kms_key,
         )
 
+        self.step_functions = LakehouseStepFunctions(
+            self,
+            landing_to_raw_job=self.landing_to_raw.job,
+            raw_to_transformed_job=self.raw_to_transformed.job,
+            data_quality_jobs=self.databrew.profile_jobs,
+            customers_recipe_job=self.databrew.customers_recipe_job,
+            transformed_to_curated_job=self.transformed_to_curated.job,
+            curated_to_redshift_job=self.curated_to_redshift.job,
+        )
+
+        #twice-daily end-to-end runs with new source data
+        self.realtime_run = LakehouseRealtimeRun(
+            self,
+            vpc=self.networking.vpc,
+            rds_sg=self.security_groups.rds_sg,
+            endpoint_sg=self.rds_to_s3.endpoint_sg,
+            mysql_db=self.rds.mysql_db,
+            source_bucket=self.storage.source_bucket,
+            landing_bucket=self.storage.landing_bucket,
+            kms_key=self.storage.kms_key,
+            msk_producer=self.msk.producer,
+            streaming_job=self.kafka_to_s3.glue_job,
+            rds_to_s3_job=self.rds_to_s3.job,
+            datasync_task=self.datasync.datasync_task,
+            etl_state_machine=self.step_functions.state_machine,
+            schedule_expression=REALTIME_SCHEDULE,
+            schedule_end=REALTIME_SCHEDULE_END,
+        )
+
         #Bucket policies: each bucket only accepts the project roles that use it
         #(Athena results and Athena reads go through the SSO admin role, always allowed)
         bucket_roles = {
-            self.storage.source_bucket: [self.datasync.datasync_role],
+            self.storage.source_bucket: [
+                self.datasync.datasync_role,
+                self.realtime_run.generator_role,
+            ],
             self.storage.landing_bucket: [
                 self.rds_to_s3.glue_role,
                 self.kafka_to_s3.glue_role,
                 self.datasync.datasync_role,
                 self.landing_to_raw.glue_role,
+                self.realtime_run.covid_export_role,
             ],
             self.storage.raw_bucket: [
                 self.landing_to_raw.glue_role,
@@ -195,13 +234,3 @@ class LakeHouseProjectStack(Stack):
         }
         for bucket, roles in bucket_roles.items():
             self.storage.restrict_access(self, bucket, roles)
-
-        self.step_functions = LakehouseStepFunctions(
-            self,
-            landing_to_raw_job=self.landing_to_raw.job,
-            raw_to_transformed_job=self.raw_to_transformed.job,
-            data_quality_jobs=self.databrew.profile_jobs,
-            customers_recipe_job=self.databrew.customers_recipe_job,
-            transformed_to_curated_job=self.transformed_to_curated.job,
-            curated_to_redshift_job=self.curated_to_redshift.job,
-        )
