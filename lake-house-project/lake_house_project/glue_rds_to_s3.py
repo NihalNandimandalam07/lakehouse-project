@@ -67,6 +67,7 @@ class LakehouseRdsToS3:
             security_group_name="lakehouse-glue-endpoint-sg-nn",
             allow_all_outbound=False
         )
+        self.endpoint_sg = glue_endpoint_sg
 
         glue_endpoint_sg.add_ingress_rule(
             peer=glue_sg,

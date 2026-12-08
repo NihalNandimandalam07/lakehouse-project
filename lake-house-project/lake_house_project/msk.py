@@ -24,19 +24,22 @@ PRODUCER_DIR = Path(__file__).resolve().parent.parent / "lambda_functions" / "ms
 
 
 @jsii.implements(ILocalBundling)
-class _PipLocalBundling:
-    """Bundles the producer Lambda with pip on this machine (no Docker needed).
+class PipLocalBundling:
+    """Bundles a Lambda's handler.py and requirements.txt with pip on this machine (no Docker needed).
 
-    Both libraries are pure Python, so a local install runs on Lambda's Linux.
+    The libraries used are pure Python, so a local install runs on Lambda's Linux.
     """
+
+    def __init__(self, source_dir: Path = PRODUCER_DIR) -> None:
+        self.source_dir = source_dir
 
     def try_bundle(self, output_dir: str, _options=None, **_kwargs) -> bool:
         subprocess.check_call([
             sys.executable, "-m", "pip", "install", "--quiet", "--no-deps",
-            "-r", str(PRODUCER_DIR / "requirements.txt"),
+            "-r", str(self.source_dir / "requirements.txt"),
             "--target", output_dir,
         ])
-        shutil.copy(PRODUCER_DIR / "handler.py", output_dir)
+        shutil.copy(self.source_dir / "handler.py", output_dir)
         return True
 
 
@@ -169,7 +172,7 @@ class LakehouseMSK:
                 str(PRODUCER_DIR),
                 bundling=BundlingOptions(
                     image=DockerImage.from_registry("unused-local-bundling"),
-                    local=_PipLocalBundling(),
+                    local=PipLocalBundling(PRODUCER_DIR),
                 ),
             ),
             role=producer_role,
