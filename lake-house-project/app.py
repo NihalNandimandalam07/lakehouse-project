@@ -11,9 +11,11 @@ LakeHouseProjectStack(
     app, 
     "LakeHouseProjectStack",
     env=cdk.Environment(
-        account=os.getenv('CDK_DEFAULT_ACCOUNT'), 
+        account=os.getenv('CDK_DEFAULT_ACCOUNT'),
         region=os.getenv("us-east-2")
-    )
+    ),
+    #stack-level tag: CloudFormation copies it onto every resource that supports tags
+    tags={"Project": "VR-lakehouse"},
     # If you don't specify 'env', this stack will be environment-agnostic.
     # Account/Region-dependent features and context lookups will not work,
     # but a single synthesized template can be deployed anywhere.
@@ -30,5 +32,8 @@ LakeHouseProjectStack(
 
     # For more information, see https://docs.aws.amazon.com/cdk/latest/guide/environments.html
     )
+
+#tag every taggable resource in the app (and the stack itself)
+cdk.Tags.of(app).add("Project", "VR-lakehouse")
 
 app.synth()
