@@ -6,6 +6,13 @@ import aws_cdk as cdk
 from lake_house_project.lake_house_project_stack import LakeHouseProjectStack
 
 
+#tags on every resource: project name, plus the two that keep the cleanup automation away
+PROJECT_TAGS = {
+    "Project": "VR-lakehouse",
+    "KeepAlive": "true",
+    "NukeExempt": "true",
+}
+
 app = cdk.App()
 LakeHouseProjectStack(
     app, 
@@ -14,8 +21,8 @@ LakeHouseProjectStack(
         account=os.getenv('CDK_DEFAULT_ACCOUNT'),
         region=os.getenv("us-east-2")
     ),
-    #stack-level tag: CloudFormation copies it onto every resource that supports tags
-    tags={"Project": "VR-lakehouse"},
+    #stack-level tags: CloudFormation copies them onto every resource that supports tags
+    tags=PROJECT_TAGS,
     # If you don't specify 'env', this stack will be environment-agnostic.
     # Account/Region-dependent features and context lookups will not work,
     # but a single synthesized template can be deployed anywhere.
@@ -34,6 +41,7 @@ LakeHouseProjectStack(
     )
 
 #tag every taggable resource in the app (and the stack itself)
-cdk.Tags.of(app).add("Project", "VR-lakehouse")
+for key, value in PROJECT_TAGS.items():
+    cdk.Tags.of(app).add(key, value)
 
 app.synth()
