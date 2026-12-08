@@ -20,11 +20,15 @@ from lake_house_project.glue_curated_to_redshift import LakehouseCuratedToRedshi
 from lake_house_project.athena import LakehouseAthena
 from lake_house_project.step_functions import LakehouseStepFunctions
 from lake_house_project.realtime_run import LakehouseRealtimeRun
+from lake_house_project.billing_alerts import LakehouseBillingAlerts
 
 #scheduled end-to-end runs: 8 AM and 8 PM US Eastern, last run Thu 10 Dec 2026 8 PM
 REALTIME_SCHEDULE = "cron(0 8,20 * * ? *)"
 #EventBridge Scheduler needs the milliseconds in the end date
 REALTIME_SCHEDULE_END = "2026-12-11T02:00:00.000Z"
+
+#monthly budget for the lakehouse services (estimate is ~$191/month)
+MONTHLY_BUDGET_USD = 250
 
 
 class LakeHouseProjectStack(Stack):
@@ -234,3 +238,17 @@ class LakeHouseProjectStack(Stack):
         }
         for bucket, roles in bucket_roles.items():
             self.storage.restrict_access(self, bucket, roles)
+
+        #billing alerts; the email comes from the git-ignored cdk.context.json
+        #so it isn't published in this public repo
+        alert_email = self.node.try_get_context("alert_email")
+        if not alert_email:
+            raise ValueError(
+                'Set the billing alert email in cdk.context.json: {"alert_email": "you@example.com"}'
+            )
+        self.billing_alerts = LakehouseBillingAlerts(
+            self,
+            alert_email=alert_email,
+            monthly_limit_usd=MONTHLY_BUDGET_USD,
+            tags=self.tags.tag_values(),
+        )
